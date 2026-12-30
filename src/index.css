@@ -375,7 +375,7 @@ th:first-child, td:first-child { text-align: left; }
   clip: rect(0, 0, 0, 0);
   border: 0;
 }
-label.btn { position: relative; cursor: pointer; }
+label.btn, a.btn { position: relative; cursor: pointer; text-decoration: none; color: inherit; display: inline-block; }
 
 @media (max-width: 800px) {
   .modal-grid, .mother-metrics, .uav-fields, .uav-metrics { grid-template-columns: 1fr; }

@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>6S pack flight range</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101614;
+        --bg-2: #17211c;
+        --bg-3: #202b25;
+        --line: #31443a;
+        --ink: #e8f3ec;
+        --muted: #93a89c;
+        --amber: #e2a33a;
+        --moss: #8fbf7a;
+        --danger: #ef6f6c;
+        font-family: "Avenir Next", "Segoe UI", sans-serif;
+        font-size: 14px;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); }
+      body { padding: 24px 18px 48px; }
+      a { color: var(--amber); }
+      button, input { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      .page { max-width: 1080px; margin: 0 auto; display: grid; gap: 22px; }
+      header.hero { display: grid; gap: 8px; }
+      header.hero h1 {
+        margin: 0;
+        font-family: Georgia, "Iowan Old Style", serif;
+        font-size: 32px;
+        font-weight: 500;
+        letter-spacing: -0.04em;
+      }
+      .lead, .hint, .caption { color: var(--muted); line-height: 1.45; }
+      .lead { margin: 0; }
+      h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+      h3 { margin: 8px 0 6px; font-size: 15px; font-weight: 600; }
+      .section { display: grid; gap: 10px; }
+      .grid { display: grid; gap: 14px 16px; }
+      .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .field { display: grid; gap: 4px; }
+      .field label { font-weight: 600; }
+      .field input[type="number"] {
+        width: 100%;
+        background: #0e1511;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 8px;
+      }
+      .hint { margin: 0; font-size: 12px; }
+      .btn {
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--bg-3);
+        padding: 7px 10px;
+        width: fit-content;
+      }
+      .stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .stat {
+        min-width: 140px;
+        flex: 1 1 140px;
+        background: var(--bg-2);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 10px;
+      }
+      .stat strong { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+      .stat span { color: var(--muted); font-size: 12px; }
+      .stat.good strong { color: var(--moss); }
+      .stat.bad strong { color: var(--danger); }
+      .callout {
+        border-radius: 8px;
+        padding: 10px 12px;
+        line-height: 1.45;
+      }
+      .callout strong { display: block; margin-bottom: 4px; }
+      .callout.info { background: #163226; color: #d7ffe8; }
+      .callout.success { background: #1c3324; color: #d7f5c8; }
+      .callout.warning { background: #3a3018; color: #ffe7b0; }
+      .callout.danger { background: #3a2220; color: #ffd0c8; }
+      .table-wrap { overflow: auto; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      th, td { border-bottom: 1px solid var(--line); text-align: right; padding: 5px 4px; }
+      th:first-child, td:first-child { text-align: left; }
+      tr.default-row { background: #1a2a33; }
+      .chart {
+        background: var(--bg-2);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px;
+      }
+      .chart svg { width: 100%; height: 200px; display: block; }
+      .bars { display: grid; gap: 8px; }
+      .bar-row { display: grid; grid-template-columns: 120px 1fr auto; gap: 8px; align-items: center; }
+      .bar-track { height: 12px; background: #0e1511; border-radius: 999px; overflow: hidden; }
+      .bar-fill { height: 100%; background: #6aa7c9; }
+      hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
+      .nav { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+      @media (max-width: 800px) {
+        .grid.cols-4, .grid.cols-3 { grid-template-columns: 1fr; }
+        .bar-row { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="hero">
+        <div class="nav">
+          <a href="./index.html" id="dropsim-link">DropSim</a>
+          <span class="caption">Standalone calculator. Values stay in this browser.</span>
+        </div>
+        <h1>Range for one MN4120</h1>
+        <p class="lead">
+          Talon 1400 shape as the start: 1305 mm span, 27.5 dm², aspect ratio about 6.2. Widen the span or add wing area and the cruise speed, current, and distance change. Weights are the parts you can swap.
+        </p>
+      </header>
+
+      <section class="section">
+        <h2>Weight</h2>
+        <p class="hint">
+          All-up weight is frame plus components plus cells plus pack hardware. Battery mass follows the cell count, which is series times parallel.
+        </p>
+        <div class="grid cols-4" id="weight-fields"></div>
+      </section>
+
+      <section class="section">
+        <h2>Pack</h2>
+        <div class="grid cols-3" id="pack-fields"></div>
+      </section>
+
+      <section class="section">
+        <h2>Wing</h2>
+        <p class="hint">
+          Same planform as the Talon 1400 (Eppler E205, root chord 240 mm). Raise span alone and the wing gets narrower and more efficient. Raise area and it carries more weight at a lower stall speed. The manual wing loading band is 54–120 g/dm².
+        </p>
+        <div class="grid cols-3" id="wing-fields"></div>
+      </section>
+
+      <section class="section">
+        <h2>Full-throttle takeoff</h2>
+        <p class="hint">
+          Estimate from the MN4120 KV400 table on the sheet you sent, not a flight test. The 22.2 V block has 15×5CF, 16×5.4CF, and 17×5.8CF. It has no 15.5×5.5 row, so the defaults use 16×5.4CF. Static thrust is held constant through the ground roll. Net acceleration is (thrust × percent − drag − rolling resistance) / mass. Liftoff speed is 1.2 × stall from the current all-up weight and wing.
+        </p>
+        <div class="callout info">
+          <strong>This sheet is MN4120 KV400</strong>
+          The table image is labeled MN4120 KV400. It is not a KV465 sheet. There is no torque column. Shaft torque is derived as power divided by shaft speed.
+        </div>
+        <button class="btn" type="button" id="load-row">Load 16×5.4CF 6S 100% row</button>
+        <div class="grid cols-3" id="takeoff-fields"></div>
+        <p class="hint" id="prop-note"></p>
+        <div class="stats" id="takeoff-stats"></div>
+        <div id="takeoff-callout"></div>
+        <h3>MN4120 KV400 at 22.2 V, from the table image</h3>
+        <p class="hint">
+          Columns match the sheet: throttle, amps, watts, thrust, RPM, efficiency. No torque column. 15.5×5.5 is absent. 16×5.4CF is the closest 6S prop by diameter and pitch. Operating temperature at 100% throttle for 10 min: 43 °C on 15×5CF, 47 °C on 16×5.4CF, 56 °C on 17×5.8CF.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Prop</th>
+                <th>Throttle</th>
+                <th>Current (A)</th>
+                <th>Power (W)</th>
+                <th>Thrust (g)</th>
+                <th>RPM</th>
+                <th>g/W</th>
+              </tr>
+            </thead>
+            <tbody id="motor-table"></tbody>
+          </table>
+        </div>
+        <div id="roll-chart-wrap" hidden>
+          <h3>Ground speed during the takeoff roll</h3>
+          <p class="hint">
+            Speed in m/s versus time in seconds. Horizontal axis is time (s). Vertical axis is ground speed (m/s). Source: integrated from the thrust, drag, and rolling-resistance fields above. Estimate from the table row, not a flight test.
+          </p>
+          <div class="chart"><svg id="roll-chart" viewBox="0 0 640 200" role="img" aria-label="Ground speed during the takeoff roll"></svg></div>
+        </div>
+      </section>
+
+      <hr />
+
+      <section class="section">
+        <h2>Level cruise</h2>
+        <p class="hint">
+          Speed comes from lift equals weight. Drag is parasite plus induced drag, CD = CD0 + CL² / (π × aspect ratio × Oswald). Electrical power is aerodynamic power divided by prop and motor efficiency. Current is that power divided by pack voltage. Distance is cruise speed times the minutes left after the two bursts.
+        </p>
+        <div class="stats" id="cruise-stats"></div>
+        <div id="loading-callout"></div>
+        <div id="burst-callout"></div>
+        <h3 id="hold-heading">If you hold 30 A instead</h3>
+        <p id="hold-text"></p>
+        <h3>Where the weight sits</h3>
+        <p class="hint" id="weight-caption"></p>
+        <div class="chart bars" id="weight-bars"></div>
+        <h3>Amp-hours in a level flight</h3>
+        <p class="hint">
+          Takeoff and landing use the burst current. Cruise uses the level-flight current from the wing, not the throttle you typed.
+        </p>
+        <div class="chart bars" id="ah-bars"></div>
+        <p class="hint">
+          Straight line, no wind, no thermals. CD0, propeller efficiency, and motor efficiency are assumptions you can edit. A 6S4P of these cells is about 25–30 A continuous, so a 50 A burst for 3 minutes will sag and heat the pack. The MN4120 efficient band is 10–32 A. A level cruise under that band still flies. It just leaves the motor a little less efficient than the 0.83 used here. Takeoff time uses static thrust from the table row and does not model prop unload as speed rises.
+        </p>
+      </section>
+    </div>
+
+    <script>
+      const STORAGE_KEY = "dropsim.pack-range.v1";
+      const TABLE_URL =
+        "https://rcdrone.top/cdn/shop/files/HTB1DbuXLXXXXXb7XVXXq6xXFXXXE.webp?v=1715454370";
+      const ROW_16 = {
+        dia: "16",
+        pitch: "5.4",
+        current: "32.9",
+        thrust: "3850",
+        power: "730.38",
+        rpm: "7100",
+        torque: "0.98",
+      };
+      const DEFAULTS = {
+        parallel: "4",
+        cellMah: "3200",
+        series: "6",
+        usablePct: "80",
+        cellVolts: "3.7",
+        cellG: "46",
+        frameG: "900",
+        componentsG: "900",
+        hardwareG: "100",
+        spanMm: "1305",
+        areaDm2: "27.5",
+        cd0: "0.04",
+        oswald: "0.8",
+        clMax: "1.2",
+        propEff: "0.65",
+        motorEff: "0.83",
+        elevM: "435",
+        cruiseA: "30",
+        burstA: "50",
+        burstMin: "3",
+        speedMs: "0",
+        propDiaIn: ROW_16.dia,
+        propPitchIn: ROW_16.pitch,
+        fullCurrentA: ROW_16.current,
+        fullThrustG: ROW_16.thrust,
+        fullPowerW: ROW_16.power,
+        fullRpm: ROW_16.rpm,
+        torqueNm: ROW_16.torque,
+        thrustPct: "100",
+        rollMu: "0.05",
+        groundCl: "0.4",
+      };
+      const FIELDS = {
+        weight: [
+          ["frameG", "Frame (g)", "Printed fuselage, wing, tail. Talon-class airframes land around this."],
+          ["componentsG", "Components (g)", "Motor 253 g, Flame 109 g, X7+ 101 g, plus GNSS, servos, radio, wiring, prop."],
+          ["cellG", "One 18650 (g)", "Tesla cells are about 45–48 g. Count is series times parallel."],
+          ["hardwareG", "Pack hardware (g)", "Nickel, wrap, balance lead, connector."],
+        ],
+        pack: [
+          ["series", "Cells in series", "Stay on 6S for the Flame."],
+          ["parallel", "Cells in parallel", "6S4P uses 4. 48 cells is two of these packs."],
+          ["cellMah", "Cell capacity (mAh)", "Used Tesla 18650, often 3000–3400."],
+          ["usablePct", "Usable capacity (%)", "80% leaves a reserve so you land above empty."],
+          ["cellVolts", "Average volts per cell", "3.7 V is a loaded average. Full is 4.2 V."],
+          ["elevM", "Field elevation (m)", "Tbilisi is about 435 m. Higher air is thinner, so cruise is a little faster."],
+        ],
+        wing: [
+          ["spanMm", "Wingspan (mm)", "Talon 1400 is 1305. Wider lowers induced drag."],
+          ["areaDm2", "Wing area (dm²)", "Talon 1400 is 27.5. More area lifts the same weight slower."],
+          ["cd0", "Parasite drag, CD0", "0.04 is a printed wing with a motor on the nose. A cleaner ship is nearer 0.025."],
+          ["oswald", "Oswald efficiency", "0.8 is a fair flying-wing number. Lower if the tips are blunt."],
+          ["clMax", "Max lift coefficient", "About 1.2 for this airfoil. Sets stall speed."],
+          ["propEff", "Propeller efficiency", "0.65 is a fixed prop in cruise. A well matched prop is nearer 0.75."],
+          ["motorEff", "Motor efficiency", "MN4120 is above 0.83 between 10 and 32 A. Below that band it is a bit worse."],
+          ["burstA", "Burst current (A)", "50 A is the motor’s 3 minute limit. Counted at both ends."],
+          ["burstMin", "Minutes at each end", "Takeoff and landing. Two bursts."],
+          ["cruiseA", "Held cruise current (A)", "What you actually hold on the throttle. Level flight usually needs far less than 30 A."],
+          ["speedMs", "Cruise speed override (m/s)", "0 uses the best lift-to-drag speed. Type a speed to force it."],
+        ],
+        takeoff: [
+          ["propDiaIn", "Prop diameter (in)", "Default 16 in from the 16×5.4CF row. Type 15.5 if you want the prop you own as the label."],
+          ["propPitchIn", "Prop pitch (in)", "Default 5.4 in from the same row. 15.5×5.5 is not on this sheet."],
+          ["fullCurrentA", "Full-throttle current (A)", "Table 22.2 V 100% current on 16×5.4CF is 32.9 A."],
+          ["fullThrustG", "Full-throttle thrust (g)", "Table 22.2 V 100% static thrust on 16×5.4CF is 3850 g."],
+          ["thrustPct", "Takeoff thrust (%)", "100 is full throttle. Lower this to see a partial-throttle roll."],
+          ["rollMu", "Rolling resistance μ", "0.05 is a hard strip. Grass is nearer 0.08–0.12. Set 0 to ignore rolling resistance."],
+          ["fullPowerW", "Full-throttle power (W)", "Table 22.2 V 100% power on 16×5.4CF is 730.38 W. Used with RPM to derive torque."],
+          ["fullRpm", "Full-throttle RPM", "Table 22.2 V 100% RPM on 16×5.4CF is 7100."],
+          ["torqueNm", "Shaft torque (N·m)", "The table has no torque. Default 0.98 N·m is 730.38 W / (7100 × 2π/60)."],
+          ["groundCl", "Ground-roll lift coefficient", "0.4 is a nearly level wing on the wheels. Stall still uses the wing max CL."],
+        ],
+      };
+      const TABLE_ROWS = [
+        ["15×5CF", "50%", "7.3", "162.06", "1280", "4800", "7.90"],
+        ["15×5CF", "65%", "12.8", "284.16", "2000", "5850", "7.04"],
+        ["15×5CF", "75%", "17.8", "395.16", "2500", "6500", "6.33"],
+        ["15×5CF", "85%", "23.5", "521.70", "2970", "7000", "5.69"],
+        ["15×5CF", "100%", "28.1", "623.82", "3400", "7500", "5.45"],
+        ["16×5.4CF", "50%", "8.4", "186.48", "1570", "4550", "8.42"],
+        ["16×5.4CF", "65%", "15.4", "341.88", "2460", "5600", "7.20"],
+        ["16×5.4CF", "75%", "21", "466.20", "2970", "6200", "6.37"],
+        ["16×5.4CF", "85%", "27.6", "612.72", "3460", "6850", "5.65"],
+        ["16×5.4CF (default)", "100%", "32.9", "730.38", "3850", "7100", "5.27", true],
+        ["17×5.8CF", "50%", "9.2", "204.24", "1730", "4400", "8.47"],
+        ["17×5.8CF", "65%", "17.8", "395.16", "2670", "5400", "6.76"],
+        ["17×5.8CF", "75%", "24.4", "541.68", "3300", "6000", "6.09"],
+        ["17×5.8CF", "85%", "31.7", "703.74", "3880", "6400", "5.51"],
+        ["17×5.8CF", "100%", "37.8", "839.16", "4250", "6800", "5.06"],
+      ];
+
+      function num(raw, fallback) {
+        const v = Number(raw);
+        return Number.isFinite(v) && v >= 0 ? v : fallback;
+      }
+
+      function fmt(v, digits) {
+        if (digits === undefined) digits = 1;
+        return v.toLocaleString("en-US", {
+          maximumFractionDigits: digits,
+          minimumFractionDigits: digits,
+        });
+      }
+
+      function loadState() {
+        const state = Object.assign({}, DEFAULTS);
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const saved = JSON.parse(raw);
+            Object.keys(DEFAULTS).forEach(function (key) {
+              if (typeof saved[key] === "string") state[key] = saved[key];
+            });
+          }
+        } catch (err) {}
+        const staleUnofficial =
+          state.fullCurrentA === "41" &&
+          state.fullThrustG === "4280" &&
+          state.fullPowerW === "910" &&
+          state.fullRpm === "7500" &&
+          state.torqueNm === "1.16";
+        if (staleUnofficial) {
+          state.propDiaIn = ROW_16.dia;
+          state.propPitchIn = ROW_16.pitch;
+          state.fullCurrentA = ROW_16.current;
+          state.fullThrustG = ROW_16.thrust;
+          state.fullPowerW = ROW_16.power;
+          state.fullRpm = ROW_16.rpm;
+          state.torqueNm = ROW_16.torque;
+          state.thrustPct = "100";
+        }
+        return state;
+      }
+
+      function saveState(state) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function fieldHtml(id, label, hint) {
+        return (
+          '<div class="field">' +
+          '<label for="' + id + '">' + label + "</label>" +
+          '<input id="' + id + '" name="' + id + '" type="number" />' +
+          '<p class="hint">' + hint + "</p>" +
+          "</div>"
+        );
+      }
+
+      function mountFields(containerId, rows) {
+        document.getElementById(containerId).innerHTML = rows
+          .map(function (row) {
+            return fieldHtml(row[0], row[1], row[2]);
+          })
+          .join("");
+      }
+
+      function readInputs() {
+        const state = {};
+        Object.keys(DEFAULTS).forEach(function (key) {
+          const el = document.getElementById(key);
+          state[key] = el ? el.value : DEFAULTS[key];
+        });
+        return state;
+      }
+
+      function writeInputs(state) {
+        Object.keys(DEFAULTS).forEach(function (key) {
+          const el = document.getElementById(key);
+          if (el) el.value = state[key];
+        });
+      }
+
+      function calculate(state) {
+        const p = Math.max(num(state.parallel, 4), 0);
+        const mah = num(state.cellMah, 3200);
+        const s = Math.max(num(state.series, 6), 1);
+        const usable = Math.min(num(state.usablePct, 80), 100);
+        const vCell = num(state.cellVolts, 3.7);
+        const gramsPerCell = num(state.cellG, 46);
+        const frame = num(state.frameG, 900);
+        const components = num(state.componentsG, 900);
+        const hardware = num(state.hardwareG, 100);
+        const span = Math.max(num(state.spanMm, 1305), 1);
+        const area = Math.max(num(state.areaDm2, 27.5), 0.1);
+        const cd0v = Math.max(num(state.cd0, 0.04), 0.005);
+        const e = Math.min(Math.max(num(state.oswald, 0.8), 0.4), 0.95);
+        const clmax = Math.max(num(state.clMax, 1.2), 0.4);
+        const etaP = Math.min(Math.max(num(state.propEff, 0.65), 0.2), 0.9);
+        const etaM = Math.min(Math.max(num(state.motorEff, 0.83), 0.3), 0.95);
+        const elev = num(state.elevM, 435);
+        const iHold = num(state.cruiseA, 30);
+        const iBurst = num(state.burstA, 50);
+        const tBurst = num(state.burstMin, 3);
+        const speedOverride = num(state.speedMs, 0);
+
+        const diaIn = Math.max(num(state.propDiaIn, 16), 1);
+        const pitchIn = Math.max(num(state.propPitchIn, 5.4), 0.5);
+        const iFull = num(state.fullCurrentA, 32.9);
+        const thrustG = num(state.fullThrustG, 3850);
+        const powerW = num(state.fullPowerW, 730.38);
+        const rpm = Math.max(num(state.fullRpm, 7100), 1);
+        const torque = num(state.torqueNm, 0.98);
+        const pct = Math.min(num(state.thrustPct, 100), 100);
+        const mu = Math.min(num(state.rollMu, 0.05), 0.4);
+        const clRoll = Math.min(Math.max(num(state.groundCl, 0.4), 0.05), clmax);
+
+        const cells = s * p;
+        const cellsG = cells * gramsPerCell;
+        const auwG = frame + components + cellsG + hardware;
+        const mass = auwG / 1000;
+        const weightN = mass * 9.81;
+        const sM2 = area / 100;
+        const b = span / 1000;
+        const ar = (b * b) / sM2;
+        const rho = 1.225 * Math.exp(-elev / 8500);
+        const wingLoad = auwG / area;
+
+        const clBest = Math.sqrt(cd0v * Math.PI * ar * e);
+        const vBest = Math.sqrt((2 * weightN) / (rho * sM2 * clBest));
+        const vStall = Math.sqrt((2 * weightN) / (rho * sM2 * clmax));
+        const vCruise = speedOverride > vStall ? speedOverride : vBest;
+        const usingBest = speedOverride <= vStall;
+        const cl = Math.min((2 * weightN) / (rho * sM2 * vCruise * vCruise), clmax);
+        const cd = cd0v + (cl * cl) / (Math.PI * ar * e);
+        const ld = cl / cd;
+        const dragN = weightN / ld;
+        const pAero = dragN * vCruise;
+        const pElec = pAero / (etaP * etaM);
+        const packV = s * vCell;
+        const iLevel = packV > 0 ? pElec / packV : 0;
+
+        const packAh = (mah / 1000) * p;
+        const usableAh = packAh * (usable / 100);
+        const burstAh = iBurst * (tBurst / 60) * 2;
+        const over = burstAh >= usableAh;
+        const cruiseAh = Math.max(0, usableAh - burstAh);
+        const cruiseMin = iLevel > 0.05 ? (cruiseAh / iLevel) * 60 : 0;
+        const totalMin = cruiseMin + tBurst * 2;
+        const distanceKm = (vCruise * cruiseMin * 60) / 1000;
+
+        const holdMin = iHold > 0.05 ? (cruiseAh / iHold) * 60 : 0;
+        const pHoldElec = iHold * packV;
+        const pHoldAero = pHoldElec * etaP * etaM;
+        const excess = pHoldAero - pAero;
+        const climb = weightN > 0 ? excess / weightN : 0;
+
+        const thrustN = (thrustG / 1000) * 9.81 * (pct / 100);
+        const tw = weightN > 0 ? thrustN / weightN : 0;
+        const thrustExceedsWeight = thrustN > weightN;
+        const vLiftoff = 1.2 * vStall;
+        const derivedTorque = rpm > 0 ? powerW / ((rpm * 2 * Math.PI) / 60) : 0;
+        const omega = (rpm * 2 * Math.PI) / 60;
+        const shaftW = torque * omega;
+
+        const dt = 0.01;
+        let vRoll = 0;
+        let tRoll = 0;
+        let xRoll = 0;
+        let stalledRoll = false;
+        const speedTrace = [0];
+        const timeTrace = ["0.0"];
+        while (vRoll < vLiftoff && tRoll < 40) {
+          const q = 0.5 * rho * vRoll * vRoll;
+          const cdRoll = cd0v + (clRoll * clRoll) / (Math.PI * ar * e);
+          const liftN = Math.min(weightN, q * sM2 * clRoll);
+          const dragRoll = q * sM2 * cdRoll;
+          const resistN = mu * Math.max(0, weightN - liftN);
+          const accel = mass > 0 ? (thrustN - dragRoll - resistN) / mass : 0;
+          if (accel <= 0.02) {
+            stalledRoll = true;
+            break;
+          }
+          vRoll += accel * dt;
+          xRoll += vRoll * dt;
+          tRoll += dt;
+          if (Math.abs(tRoll * 10 - Math.round(tRoll * 10)) < 1e-6) {
+            speedTrace.push(vRoll);
+            timeTrace.push(tRoll.toFixed(1));
+          }
+        }
+        const reachedLiftoff = !stalledRoll && vRoll >= vLiftoff;
+        if (reachedLiftoff) {
+          speedTrace.push(vLiftoff);
+          timeTrace.push(tRoll.toFixed(1));
+        }
+
+        const heavy = wingLoad > 120;
+        const light = wingLoad < 54;
+        const usingClosest = Math.abs(diaIn - 16) < 0.05 && Math.abs(pitchIn - 5.4) < 0.05;
+        const propNote =
+          Math.abs(diaIn - 15.5) < 0.05 && Math.abs(pitchIn - 5.5) < 0.05
+            ? "Diameter and pitch are the 15.5×5.5 you own. This table has no 15.5×5.5 row. Current, thrust, power, and RPM still come from the closest 6S prop on the sheet, 16×5.4CF, until you type measured values."
+            : usingClosest
+              ? "Defaults are the 22.2 V 100% row for T-MOTOR 16×5.4CF, the closest published 6S prop to 15.5×5.5."
+              : "Diameter and pitch label the prop you mean. Current, thrust, power, and RPM stay whatever you type.";
+
+        return {
+          frame: frame,
+          components: components,
+          cells: cells,
+          cellsG: cellsG,
+          hardware: hardware,
+          auwG: auwG,
+          wingLoad: wingLoad,
+          ar: ar,
+          vCruise: vCruise,
+          usingBest: usingBest,
+          vStall: vStall,
+          ld: ld,
+          iLevel: iLevel,
+          distanceKm: distanceKm,
+          totalMin: totalMin,
+          over: over,
+          burstAh: burstAh,
+          usableAh: usableAh,
+          cruiseAh: cruiseAh,
+          cruiseMin: cruiseMin,
+          pElec: pElec,
+          iHold: iHold,
+          holdMin: holdMin,
+          pHoldElec: pHoldElec,
+          climb: climb,
+          iBurst: iBurst,
+          tBurst: tBurst,
+          packAh: packAh,
+          heavy: heavy,
+          light: light,
+          propNote: propNote,
+          reachedLiftoff: reachedLiftoff,
+          tRoll: tRoll,
+          tw: tw,
+          thrustExceedsWeight: thrustExceedsWeight,
+          vLiftoff: vLiftoff,
+          xRoll: xRoll,
+          pct: pct,
+          thrustG: thrustG,
+          thrustN: thrustN,
+          weightN: weightN,
+          iFull: iFull,
+          torque: torque,
+          rpm: rpm,
+          shaftW: shaftW,
+          derivedTorque: derivedTorque,
+          speedTrace: speedTrace,
+          timeTrace: timeTrace,
+        };
+      }
+
+      function statHtml(value, label, tone) {
+        return (
+          '<div class="stat' +
+          (tone ? " " + tone : "") +
+          '"><strong>' +
+          value +
+          "</strong><span>" +
+          label +
+          "</span></div>"
+        );
+      }
+
+      function calloutHtml(tone, title, body) {
+        return '<div class="callout ' + tone + '"><strong>' + title + "</strong>" + body + "</div>";
+      }
+
+      function barsHtml(categories, values, suffix) {
+        const max = Math.max.apply(null, values.concat([0.0001]));
+        return categories
+          .map(function (name, i) {
+            const width = Math.max(0, (values[i] / max) * 100);
+            return (
+              '<div class="bar-row"><span>' +
+              name +
+              '</span><div class="bar-track"><div class="bar-fill" style="width:' +
+              width +
+              '%"></div></div><span>' +
+              fmt(values[i], suffix === " Ah" ? 2 : 0) +
+              suffix +
+              "</span></div>"
+            );
+          })
+          .join("");
+      }
+
+      function drawRollChart(timeTrace, speedTrace) {
+        const svg = document.getElementById("roll-chart");
+        const w = 640;
+        const h = 200;
+        const padL = 42;
+        const padR = 12;
+        const padT = 12;
+        const padB = 28;
+        const times = timeTrace.map(Number);
+        const maxT = Math.max.apply(null, times.concat([0.1]));
+        const maxV = Math.max.apply(null, speedTrace.concat([0.1]));
+        const x = function (t) {
+          return padL + ((w - padL - padR) * t) / maxT;
+        };
+        const y = function (v) {
+          return h - padB - ((h - padT - padB) * v) / maxV;
+        };
+        let d = "";
+        for (let i = 0; i < speedTrace.length; i++) {
+          d += (i === 0 ? "M" : "L") + x(times[i]) + " " + y(speedTrace[i]);
+        }
+        svg.innerHTML =
+          '<line x1="' + padL + '" y1="' + (h - padB) + '" x2="' + (w - padR) + '" y2="' + (h - padB) + '" stroke="#31443a" />' +
+          '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (h - padB) + '" stroke="#31443a" />' +
+          '<text x="' + (w / 2) + '" y="' + (h - 6) + '" fill="#93a89c" font-size="11" text-anchor="middle">Time (s)</text>' +
+          '<text x="12" y="' + (h / 2) + '" fill="#93a89c" font-size="11" transform="rotate(-90 12 ' + h / 2 + ')" text-anchor="middle">Ground speed (m/s)</text>' +
+          '<path d="' + d + '" fill="none" stroke="#6aa7c9" stroke-width="2" />';
+      }
+
+      function render(result) {
+        document.getElementById("prop-note").innerHTML =
+          result.propNote +
+          ' Source: MN4120 KV400 table at 22.2 V. <a href="' +
+          TABLE_URL +
+          '" target="_blank" rel="noreferrer">Table image</a>.';
+
+        document.getElementById("takeoff-stats").innerHTML =
+          statHtml(
+            result.reachedLiftoff ? fmt(result.tRoll, 2) + " s" : "no liftoff",
+            "Seconds to 1.2 × stall",
+            result.reachedLiftoff ? "good" : "bad",
+          ) +
+          statHtml(fmt(result.tw, 2), "Thrust to weight", result.thrustExceedsWeight ? "good" : "bad") +
+          statHtml(result.thrustExceedsWeight ? "yes" : "no", "Thrust exceeds weight", result.thrustExceedsWeight ? "good" : "bad") +
+          statHtml(fmt(result.vStall * 3.6, 0) + " km/h", "Stall speed") +
+          statHtml(fmt(result.vLiftoff * 3.6, 0) + " km/h", "Liftoff speed, 1.2 × stall") +
+          statHtml(result.reachedLiftoff ? fmt(result.xRoll, 1) + " m" : "—", "Ground roll to that speed");
+
+        document.getElementById("takeoff-callout").innerHTML = result.reachedLiftoff
+          ? calloutHtml(
+              "info",
+              "Estimate from the table row, not a flight test",
+              "At " +
+                fmt(result.pct, 0) +
+                "% of " +
+                fmt(result.thrustG, 0) +
+                " g static thrust, thrust is " +
+                fmt(result.thrustN, 1) +
+                " N against " +
+                fmt(result.weightN, 1) +
+                " N of weight. Thrust-to-weight is " +
+                fmt(result.tw, 2) +
+                ". The roll reaches " +
+                fmt(result.vLiftoff, 1) +
+                " m/s in " +
+                fmt(result.tRoll, 2) +
+                " s and " +
+                fmt(result.xRoll, 1) +
+                " m. Full-throttle current on this row is " +
+                fmt(result.iFull, 1) +
+                " A. Shaft torque in the field is " +
+                fmt(result.torque, 2) +
+                " N·m; at " +
+                fmt(result.rpm, 0) +
+                " RPM that is " +
+                fmt(result.shaftW, 0) +
+                " W of shaft power. Derived torque from the power and RPM fields is " +
+                fmt(result.derivedTorque, 2) +
+                " N·m.",
+            )
+          : calloutHtml(
+              "danger",
+              "This thrust does not finish the ground roll",
+              "At " +
+                fmt(result.pct, 0) +
+                "% of " +
+                fmt(result.thrustG, 0) +
+                " g, net acceleration falls to zero before " +
+                fmt(result.vLiftoff, 1) +
+                " m/s. Raise thrust or thrust percent, or lower weight, drag, or rolling resistance. Thrust-to-weight is " +
+                fmt(result.tw, 2) +
+                ". Thrust " +
+                (result.thrustExceedsWeight ? "does" : "does not") +
+                " exceed weight.",
+            );
+
+        const chartWrap = document.getElementById("roll-chart-wrap");
+        if (result.reachedLiftoff && result.timeTrace.length > 1) {
+          chartWrap.hidden = false;
+          drawRollChart(result.timeTrace, result.speedTrace);
+        } else {
+          chartWrap.hidden = true;
+        }
+
+        document.getElementById("cruise-stats").innerHTML =
+          statHtml(fmt(result.auwG, 0) + " g", "All-up weight") +
+          statHtml(fmt(result.wingLoad, 0) + " g/dm²", "Wing loading", result.heavy ? "bad" : "good") +
+          statHtml(
+            fmt(result.vCruise * 3.6, 0) + " km/h",
+            result.usingBest ? "Best cruise speed" : "Chosen cruise speed",
+          ) +
+          statHtml(fmt(result.iLevel, 1) + " A", "Current to hold level") +
+          statHtml(fmt(result.distanceKm, 0) + " km", "Range after the bursts", result.over ? "bad" : "good") +
+          statHtml(fmt(result.totalMin, 0) + " min", "Time in the air");
+
+        document.getElementById("loading-callout").innerHTML = result.heavy
+          ? calloutHtml(
+              "warning",
+              "Wing loading is above the Talon band",
+              fmt(result.wingLoad, 0) +
+                " g/dm² is past the manual’s 120 g/dm². Add wing area, or take weight off, before you treat this range as flyable. Stall is " +
+                fmt(result.vStall * 3.6, 0) +
+                " km/h.",
+            )
+          : result.light
+            ? calloutHtml(
+                "info",
+                "Wing loading is under the Talon band",
+                fmt(result.wingLoad, 0) +
+                  " g/dm² is below 54 g/dm². The wing is lightly loaded, so cruise is slower and gusts move it more.",
+              )
+            : calloutHtml(
+                "success",
+                "Inside the Talon 1400 loading band",
+                fmt(result.wingLoad, 0) +
+                  " g/dm² sits between 54 and 120. Stall is " +
+                  fmt(result.vStall * 3.6, 0) +
+                  " km/h. Lift to drag is " +
+                  fmt(result.ld, 1) +
+                  ". Aspect ratio is " +
+                  fmt(result.ar, 1) +
+                  ".",
+              );
+
+        document.getElementById("burst-callout").innerHTML = result.over
+          ? calloutHtml(
+              "danger",
+              "The bursts use the whole pack",
+              fmt(result.burstAh) +
+                " Ah at the two ends is more than the " +
+                fmt(result.usableAh) +
+                " Ah you can use. Level range stays zero until the bursts shrink or the pack grows.",
+            )
+          : calloutHtml(
+              "info",
+              "What the 50 A ends cost",
+              "Each end is " +
+                fmt(result.tBurst, 0) +
+                " min at " +
+                fmt(result.iBurst, 0) +
+                " A, together " +
+                fmt(result.burstAh) +
+                " Ah. That leaves " +
+                fmt(result.cruiseAh) +
+                " Ah. At " +
+                fmt(result.iLevel, 1) +
+                " A of level cruise that is " +
+                fmt(result.cruiseMin, 0) +
+                " min and " +
+                fmt(result.distanceKm, 0) +
+                " km. Cruise power is " +
+                fmt(result.pElec, 0) +
+                " W, under the motor’s 1200 W limit.",
+            );
+
+        document.getElementById("hold-heading").textContent =
+          "If you hold " + fmt(result.iHold, 0) + " A instead";
+        document.getElementById("hold-text").textContent = result.over
+          ? "No cruise current is left after the bursts."
+          : result.climb > 0.3
+            ? "That is " +
+              fmt(result.holdMin, 0) +
+              " min of throttle, about " +
+              fmt((result.vCruise * result.holdMin * 60) / 1000, 0) +
+              " km if you could stay level. You cannot. " +
+              fmt(result.iHold, 0) +
+              " A makes about " +
+              fmt(result.pHoldElec, 0) +
+              " W, and level flight only needs " +
+              fmt(result.pElec, 0) +
+              " W, so the extra power climbs at about " +
+              fmt(result.climb, 1) +
+              " m/s."
+            : result.climb < -0.3
+              ? "That current is below level flight. The wing descends at about " +
+                fmt(-result.climb, 1) +
+                " m/s, or you slow down. The amp-hour clock would last " +
+                fmt(result.holdMin, 0) +
+                " min."
+              : "That current matches level flight. Time at this throttle is " +
+                fmt(result.holdMin, 0) +
+                " min and about " +
+                fmt((result.vCruise * result.holdMin * 60) / 1000, 0) +
+                " km.";
+
+        document.getElementById("weight-caption").textContent =
+          fmt(result.cells, 0) + " cells. Source: the gram fields above. Battery is cells plus pack hardware.";
+        document.getElementById("weight-bars").innerHTML = barsHtml(
+          ["Frame", "Components", "Cells", "Pack hardware"],
+          [result.frame, result.components, result.cellsG, result.hardware],
+          " g",
+        );
+        document.getElementById("ah-bars").innerHTML = barsHtml(
+          ["Takeoff", "Level cruise", "Landing", "Reserve"],
+          [
+            result.iBurst * (result.tBurst / 60),
+            result.cruiseAh,
+            result.iBurst * (result.tBurst / 60),
+            Math.max(0, result.packAh - result.usableAh),
+          ],
+          " Ah",
+        );
+      }
+
+      function recalc() {
+        const state = readInputs();
+        saveState(state);
+        render(calculate(state));
+      }
+
+      function loadClosestRow() {
+        const state = readInputs();
+        state.propDiaIn = ROW_16.dia;
+        state.propPitchIn = ROW_16.pitch;
+        state.fullCurrentA = ROW_16.current;
+        state.fullThrustG = ROW_16.thrust;
+        state.fullPowerW = ROW_16.power;
+        state.fullRpm = ROW_16.rpm;
+        state.torqueNm = ROW_16.torque;
+        state.thrustPct = "100";
+        writeInputs(state);
+        saveState(state);
+        render(calculate(state));
+      }
+
+      mountFields("weight-fields", FIELDS.weight);
+      mountFields("pack-fields", FIELDS.pack);
+      mountFields("wing-fields", FIELDS.wing);
+      mountFields("takeoff-fields", FIELDS.takeoff);
+      document.getElementById("motor-table").innerHTML = TABLE_ROWS.map(function (row) {
+        return (
+          "<tr" +
+          (row[7] ? ' class="default-row"' : "") +
+          ">" +
+          row
+            .slice(0, 7)
+            .map(function (cell) {
+              return "<td>" + cell + "</td>";
+            })
+            .join("") +
+          "</tr>"
+        );
+      }).join("");
+
+      const initial = loadState();
+      writeInputs(initial);
+      saveState(initial);
+      render(calculate(initial));
+
+      document.querySelectorAll('input[type="number"]').forEach(function (input) {
+        input.addEventListener("input", recalc);
+      });
+      document.getElementById("load-row").addEventListener("click", loadClosestRow);
+      if (location.protocol === "file:") {
+        document.getElementById("dropsim-link").hidden = true;
+      }
+    </script>
+  </body>
+</html>
