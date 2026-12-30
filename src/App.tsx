@@ -70,6 +70,7 @@ export function App() {
           <Button onClick={() => void compare()} disabled={comparing}>Compare</Button>
           <Button onClick={() => setMotherDroneOpen(true)}>Mother drone</Button>
           <Button onClick={() => setWingPerformanceOpen(true)}>Wing performance</Button>
+          <a className="btn quiet" href="pack-range.html">Pack range</a>
           <Button onClick={downloadScenarioFile}>Export JSON</Button>
           <Button onClick={downloadTrajectory}>Export CSV</Button>
           <ExportMenu />

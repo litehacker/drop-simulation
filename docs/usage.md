@@ -42,6 +42,7 @@ Header:
 - **Compare** flies the saved comparison rows and lists their misses side by side.
 - **Mother drone** opens a modal endurance calculator for the carrier. It does not change the drop simulation.
 - **Wing performance** opens a fixed-wing aerodynamic and battery calculator. It does not change the drop simulation.
+- **Pack range** opens a standalone 6S pack flight-range and takeoff calculator. It does not change the drop simulation.
 - **Export JSON** saves the scenario, including the random seed.
 - **Export CSV** saves the playback samples.
 - **Share** saves the same samples as GPX, KML, a MAVLink `.tlog`, NMEA, or a Foxglove MCAP file.
@@ -170,6 +171,14 @@ Battery usable percent and reserve are both assumptions. Reserve is held inside 
 
 **Reset** restores the preloaded airplane. The form also remembers the last values in this browser. **Save JSON** / **Load JSON** move the configuration. **Export CSV** and **Mission report** download the current results with a source on each line. Graphs cover current, power, and state of charge against mission time, electrical power against speed, and stall, power, climb current, wing loading, or endurance against takeoff weight.
 
+## 6S pack flight range
+
+The header **Pack range** control opens `pack-range.html`. That page is a standalone calculator for one MN4120 on a 6S pack. It is separate from the drop physics, from the mother-drone energy form, and from **Wing performance**. The same file also works if you open it directly in a browser, including as a local file.
+
+The opening numbers match the Talon 1400 start used by that calculator: 1305 mm span, 27.5 dm², 6S4P of 3200 mAh cells, and the MN4120 KV400 22.2 V 100% row for 16×5.4CF (32.9 A, 730.38 W, 3850 g, 7100 RPM). Edit any field and the range and takeoff numbers update immediately. There is no submit step. **Load 16×5.4CF 6S 100% row** restores that table row. The page remembers the last typed values in this browser.
+
+Level range is an estimate: cruise at the best lift-to-drag speed unless you type a speed above stall, then distance after two burst ends. Takeoff is an estimate from the table row, not a flight test. Static thrust is held constant through the ground roll. Liftoff speed is 1.2 × stall. The MN4120 KV400 table on the page is the 22.2 V sheet already used by that calculator. It has no 15.5×5.5 row.
+
 ## Files and live output
 
 From **Share** in the header, or from **Integrations**:
@@ -223,5 +232,6 @@ Treat this file as the product reference.
 - The aim circle can be dragged in the 3D view and on the ground-track map. Dragging moves `control.target` east and north. The radius is unchanged.
 - Terrain in the 3D view is Copernicus DEM GLO-90 via Open-Meteo, relative to the site origin. It does not change the landing calculation. The Map surface is OpenFreeMap (OpenStreetMap). Google satellite tiles are used only when the person supplies a Map Tiles API key, and that key is not stored in the scenario. A missing or refused key leaves the 3D terrain in place and shows the reason. Imagery is unlit so it stays distinct from the relief colors. Top view is how streets and satellite read on the ground.
 - **Wing performance** is a separate fixed-wing estimate. It does not change drop physics. MTOW is not increased by battery or motor mass. Propeller diameter and pitch do not create a thrust number. ESC current stays blank until entered. Motor 50 A and 1,200 W stay 180-second ratings.
+- **Pack range** is a separate 6S pack estimate on `pack-range.html`. It does not change drop physics. Range and takeoff stay estimates from the fields on that page.
 - Physics stays East-North-Up, with the Three.js conversion stated here. The physics step stays independent of the display frame rate.
 - Tests that lock a behavior described here should keep that behavior, or this file changes with the test.
